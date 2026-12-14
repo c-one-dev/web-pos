@@ -38,6 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import RowViewDialog from "./dialogs/row-view"
+import { StatusBadge } from "@/components/custom/status-badge"
 import { cn } from "@/lib/utils"
 
 const GET_PRODUCTS = gql`
@@ -261,9 +262,7 @@ export default function Page() {
           />
         ),
         cell: ({ row }) => (
-          <span className="font-medium">
-            {row.original.isActive ? "Yes" : "No"}
-          </span>
+          <StatusBadge status={row.original.isActive ? "YES" : "NO"} />
         ),
         footer: () => (
           <ColumnFilter

@@ -23,6 +23,9 @@ const STATUS_VARIANTS: Record<string, BadgeVariant> = {
   // Generic active/inactive
   ACTIVE: "success",
   INACTIVE: "secondary",
+  // Yes/No flags shown as a badge (e.g. the product table's Active column)
+  YES: "success",
+  NO: "destructive",
   // Register open/closed
   OPEN: "success",
   CLOSED: "destructive",

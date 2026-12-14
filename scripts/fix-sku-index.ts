@@ -10,14 +10,24 @@
  * That index treats every product without a SKU as `sku: null`, so the second
  * SKU-less product fails with "E11000 duplicate key ... dup key: { sku: null }".
  *
- * Reads DB_URI / DB_APP from the same .env files the app uses. Point it at
- * another database by setting DB_URI in the shell before running it.
+ * Reads DB_URI / DB_APP from the same .env files the app uses: with
+ * NODE_ENV=production, .env.production wins over .env (as in `next start`);
+ * otherwise .env.development does (as in `next dev`). On the live server run:
+ *
+ *   NODE_ENV=production npx --yes tsx scripts/fix-sku-index.ts [--apply]
  */
 import { config } from "dotenv"
 import mongoose from "mongoose"
 
 config({ path: ".env", quiet: true })
-config({ path: ".env.development", override: true, quiet: true })
+config({
+  path:
+    process.env.NODE_ENV === "production"
+      ? ".env.production"
+      : ".env.development",
+  override: true,
+  quiet: true,
+})
 
 const apply = process.argv.includes("--apply")
 
@@ -28,7 +38,7 @@ async function main() {
   await mongoose.connect(uri, { dbName: process.env.DB_APP })
   const db = mongoose.connection.db!
   const products = db.collection("products")
-  console.log(`Database: ${db.databaseName}`)
+  console.log(`Database: ${db.databaseName} on ${mongoose.connection.host}`)
 
   const index = (await products.indexes()).find((i) => i.name === "sku_1")
   console.log("Current sku_1 index:", index ?? "none")
