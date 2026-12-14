@@ -392,13 +392,20 @@ export const paymentResolver = {
               _id: null,
               salesEx: { $sum: { $multiply: ["$subTotal", "$paidRatio"] } },
               discounts: { $sum: { $multiply: ["$discount", "$paidRatio"] } },
+              refunds: { $sum: { $ifNull: ["$refundedAmount", 0] } },
             },
           },
         ])
 
         const salesEx = parseFloat((totals?.salesEx || 0).toFixed(2))
         const discounts = parseFloat((totals?.discounts || 0).toFixed(2))
-        const refunds = 0 // No refund logic exists in this app.
+        // Store-credit refunds, counted against the refunded sale's own date
+        // so this agrees with the Sales by day/hour charts (dashboardSummary).
+        // The payments report (paidOnly) leaves them out: a store-credit
+        // refund hands no money back, so what was collected is unchanged.
+        const refunds = paidOnly
+          ? 0
+          : parseFloat((totals?.refunds || 0).toFixed(2))
 
         return {
           salesInc: salesEx, // No tax concept, so Inc/Ex are equal.

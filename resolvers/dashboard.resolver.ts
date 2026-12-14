@@ -28,6 +28,15 @@ const BUSINESS_DATE = {
   $subtract: ["$createdAt", BUSINESS_DAY_START_MS],
 }
 
+// What a sale is worth after its store-credit refunds. A refund leaves
+// netAmount alone (it never takes money back out of the drawer), so without
+// this a refunded sale would still be reported at full value. Refunds count
+// against the sale's own date, so these charts agree with the Sales report's
+// Refunds and Net Sales tiles for the same range.
+const NET_SALE = {
+  $subtract: ["$netAmount", { $ifNull: ["$refundedAmount", 0] }],
+}
+
 // Clock hours, except the minutes of the start hour that come before the
 // day's start (3:00-3:00:59AM). Those close the previous business day, so they
 // get their own bucket after 2AM instead of joining the 3AM bar that opens it.
@@ -98,14 +107,14 @@ const paymentBreakdown = () => ({
   count: { $sum: 1 },
   paid: {
     $sum: {
-      $cond: [{ $eq: ["$currentSalePaymentStatus", "PAID"] }, "$netAmount", 0],
+      $cond: [{ $eq: ["$currentSalePaymentStatus", "PAID"] }, NET_SALE, 0],
     },
   },
   unpaid: {
     $sum: {
       $cond: [
         { $eq: ["$currentSalePaymentStatus", "UNPAID"] },
-        "$netAmount",
+        NET_SALE,
         0,
       ],
     },
@@ -114,7 +123,7 @@ const paymentBreakdown = () => ({
     $sum: {
       $cond: [
         { $eq: ["$currentSalePaymentStatus", "PARTIALLY_PAID"] },
-        "$netAmount",
+        NET_SALE,
         0,
       ],
     },
@@ -158,7 +167,7 @@ export const dashboardResolver = {
                 {
                   $group: {
                     _id: null,
-                    totalSales: { $sum: "$netAmount" },
+                    totalSales: { $sum: NET_SALE },
                     totalTransactions: { $sum: 1 },
                   },
                 },
@@ -173,7 +182,7 @@ export const dashboardResolver = {
                         timezone: tz,
                       },
                     },
-                    total: { $sum: "$netAmount" },
+                    total: { $sum: NET_SALE },
                     ...paymentBreakdown(),
                   },
                 },
@@ -183,7 +192,7 @@ export const dashboardResolver = {
                 {
                   $group: {
                     _id: HOUR_BUCKET(tz),
-                    total: { $sum: "$netAmount" },
+                    total: { $sum: NET_SALE },
                     ...paymentBreakdown(),
                   },
                 },
@@ -195,7 +204,7 @@ export const dashboardResolver = {
                     _id: {
                       $dayOfWeek: { date: BUSINESS_DATE, timezone: tz },
                     },
-                    total: { $sum: "$netAmount" },
+                    total: { $sum: NET_SALE },
                   },
                 },
                 { $sort: { _id: 1 } },
@@ -204,7 +213,7 @@ export const dashboardResolver = {
                 {
                   $group: {
                     _id: "$by",
-                    total: { $sum: "$netAmount" },
+                    total: { $sum: NET_SALE },
                   },
                 },
                 {
@@ -256,7 +265,33 @@ export const dashboardResolver = {
                 {
                   $group: {
                     _id: { $ifNull: ["$productType.name", "Uncategorized"] },
-                    total: { $sum: "$items.total" },
+                    // Only the units that weren't refunded.
+                    total: {
+                      $sum: {
+                        $cond: [
+                          { $gt: ["$items.quantity", 0] },
+                          {
+                            $multiply: [
+                              "$items.total",
+                              {
+                                $divide: [
+                                  {
+                                    $subtract: [
+                                      "$items.quantity",
+                                      {
+                                        $ifNull: ["$items.refundedQuantity", 0],
+                                      },
+                                    ],
+                                  },
+                                  "$items.quantity",
+                                ],
+                              },
+                            ],
+                          },
+                          "$items.total",
+                        ],
+                      },
+                    },
                   },
                 },
                 { $sort: { total: -1 } },
