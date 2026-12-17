@@ -45,6 +45,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command"
+import { labelFilter } from "@/lib/command-filter"
 
 const CREATE_PRODUCT = gql`
   mutation CreateProduct($input: ProductInput!) {
@@ -196,7 +197,7 @@ function OptionCombobox({
         align="start"
         className="w-(--radix-popover-trigger-width) p-0"
       >
-        <Command>
+        <Command filter={labelFilter}>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
             <CommandEmpty>No option/s found.</CommandEmpty>

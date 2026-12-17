@@ -21,6 +21,7 @@ import {
   CommandList,
   CommandItem,
 } from "../ui/command"
+import { labelFilter } from "@/lib/command-filter"
 import {
   Select,
   SelectContent,
@@ -253,7 +254,7 @@ export default function ColumnFilter({
             </ButtonGroup>
           </PopoverTrigger>
           <PopoverContent className="w-full p-0">
-            <Command>
+            <Command filter={labelFilter}>
               <CommandInput placeholder={`Filter ${label}`} />
               <CommandList>
                 <CommandEmpty>No options found.</CommandEmpty>
@@ -262,6 +263,7 @@ export default function ColumnFilter({
                     <CommandItem
                       key={o.value}
                       value={o.value}
+                      keywords={[o.label]}
                       onSelect={(val) => {
                         if (val === filterValue) clearFilter()
                         else {

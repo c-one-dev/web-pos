@@ -28,6 +28,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command"
+import { labelFilter } from "@/lib/command-filter"
 import { cn } from "@/lib/utils"
 import {
   Popover,
@@ -299,7 +300,7 @@ export default function FormDialog({ _id }: Props) {
                           </ButtonGroup>
                         </PopoverTrigger>
                         <PopoverContent className="w-full p-0">
-                          <Command>
+                          <Command filter={labelFilter}>
                             <CommandInput
                               placeholder={`Filter ${field.name}`}
                             />
@@ -310,6 +311,7 @@ export default function FormDialog({ _id }: Props) {
                                   <CommandItem
                                     key={o.value}
                                     value={o.value}
+                                    keywords={[o.label]}
                                     onSelect={(val) => {
                                       if (val === field.state.value)
                                         field.setValue("")

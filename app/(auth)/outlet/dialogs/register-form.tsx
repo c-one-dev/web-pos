@@ -41,6 +41,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command"
+import { labelFilter } from "@/lib/command-filter"
 import { Day, IOption } from "@/types/shared.type"
 import { Switch } from "@/components/ui/switch"
 import {
@@ -302,7 +303,7 @@ export default function RegisterFormDialog({ _id, outlet }: Props) {
                           </ButtonGroup>
                         </PopoverTrigger>
                         <PopoverContent className="w-full p-0">
-                          <Command>
+                          <Command filter={labelFilter}>
                             <CommandInput
                               placeholder={`Filter ${field.name}`}
                             />
@@ -313,6 +314,7 @@ export default function RegisterFormDialog({ _id, outlet }: Props) {
                                   <CommandItem
                                     key={o.value}
                                     value={o.value}
+                                    keywords={[o.label]}
                                     onSelect={(val) => {
                                       if (val === field.state.value)
                                         field.setValue("")
@@ -566,7 +568,7 @@ export default function RegisterFormDialog({ _id, outlet }: Props) {
                           </ButtonGroup>
                         </PopoverTrigger>
                         <PopoverContent className="w-full p-0">
-                          <Command>
+                          <Command filter={labelFilter}>
                             <CommandInput
                               placeholder={`Filter ${field.name}`}
                             />
@@ -577,6 +579,7 @@ export default function RegisterFormDialog({ _id, outlet }: Props) {
                                   <CommandItem
                                     key={o.value}
                                     value={o.value}
+                                    keywords={[o.label]}
                                     onSelect={(val) => {
                                       if (field.state.value.includes(val)) {
                                         field.setValue(
