@@ -62,6 +62,13 @@ export default function StatusDialog({ _id, status, onClose }: Props) {
     skip: !_id || !open,
   })
   const [changeStatus] = useMutation(CHANGE_STATUS_PAYMENT_METHOD, {
+    // `paymentMethodOptions` lists active methods only and is read
+    // cache-first by the filter dropdowns, so an activation or deactivation
+    // has to drop the cached list or the filters keep showing the old set.
+    update: (cache) => {
+      cache.evict({ id: "ROOT_QUERY", fieldName: "paymentMethodOptions" })
+      cache.gc()
+    },
     updateQueries: {
       PaymentMethodTable: (prev, { mutationResult }: any) => {
         if (!mutationResult.data.changePaymentMethodStatus.ok) return prev

@@ -77,6 +77,14 @@ export default function FormDialog({ _id }: Props) {
   const [open, setOpen] = useState<boolean>(false)
   const [isPending, startTransition] = useTransition()
   const [createPaymentMethod] = useMutation(CREATE_PAYMENT_METHOD, {
+    // The filter dropdowns (Sale History, Payments report, register setup,
+    // settle dialog) read `paymentMethodOptions` cache-first, so without this
+    // a newly added method never appears there until a full page reload.
+    // Evicting the field makes any mounted or future reader refetch it.
+    update: (cache) => {
+      cache.evict({ id: "ROOT_QUERY", fieldName: "paymentMethodOptions" })
+      cache.gc()
+    },
     updateQueries: {
       PaymentMethodTable: (prev, { mutationResult }: any) => {
         if (!mutationResult.data.createPaymentMethod.ok) return prev
@@ -99,6 +107,11 @@ export default function FormDialog({ _id }: Props) {
     },
   })
   const [updatePaymentMethod] = useMutation(UPDATE_PAYMENT_METHOD, {
+    // A rename must reach the cached filter options too (see create above).
+    update: (cache) => {
+      cache.evict({ id: "ROOT_QUERY", fieldName: "paymentMethodOptions" })
+      cache.gc()
+    },
     updateQueries: {
       PaymentMethodTable: (prev, { mutationResult }: any) => {
         if (!mutationResult.data.updatePaymentMethod.ok) return prev
